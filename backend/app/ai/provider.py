@@ -87,6 +87,18 @@ class ChatProvider:
                     self.settings.ai_model,
                     int(usage.get("total_tokens", 0)),
                 )
+                input_price = self.settings.ai_input_usd_per_million
+                output_price = self.settings.ai_output_usd_per_million
+                if (
+                    input_price is not None
+                    and output_price is not None
+                    and {"prompt_tokens", "completion_tokens"} <= usage.keys()
+                ):
+                    estimate = (
+                        input_price * int(usage["prompt_tokens"])
+                        + output_price * int(usage["completion_tokens"])
+                    ) / 1_000_000
+                    log.info("provider estimated_cost_usd=%.8f", estimate)
                 return schema.model_validate_json(
                     result["choices"][0]["message"]["content"]
                 )

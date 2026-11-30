@@ -16,8 +16,6 @@ services:
         value: "true"
       - key: AI_MODEL
         value: gpt-4o-mini
-      - key: OPENAI_API_KEY
-        sync: false
 databases:
   - name: kalannagari-visualmind-db
     plan: free

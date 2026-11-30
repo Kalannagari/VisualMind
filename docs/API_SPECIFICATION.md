@@ -16,3 +16,4 @@ All business endpoints use /api/v1. Open /docs for the live OpenAPI definitions.
 | POST | /api/v1/uploads | Multipart file up to 5 MiB. Returns ID, type and preview text |
 
 Unauthorized requests return 401. Inaccessible lesson or upload IDs return 404. Invalid content uses 415 or 422, rate limits use 429 and unavailable dependencies use 503. Uploaded PDF input requires a readable text layer.
+POST /api/v1/lessons/{id}/retry returns a failed lesson to the queue and rejects active or completed lessons.

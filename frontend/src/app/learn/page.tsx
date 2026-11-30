@@ -7,7 +7,6 @@ import { Questions } from "@/features/studio/Questions";
 import { Player } from "@/features/player/Player";
 import { api, type Lesson, type Chapter } from "@/lib/api";
 function LessonView({ lesson }: { lesson: Lesson }) {
-  const [step, setStep] = useState(0);
   const frames = lesson.chapters.flatMap<{
     ch: Chapter;
     scene: Chapter["scenes"][number] | undefined;
@@ -16,6 +15,24 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       ? ch.scenes.map((scene) => ({ ch, scene }))
       : [{ ch, scene: undefined }],
   );
+  const storageKey = "visualmind:scene:" + lesson.id;
+  const [step, setStep] = useState(() => {
+    try {
+      const index = Number(localStorage.getItem(storageKey));
+      return Number.isInteger(index) && index >= 0 && index < frames.length
+        ? index
+        : 0;
+    } catch {
+      return 0;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, String(step));
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [step, storageKey]);
   if (!frames.length) return <p>No chapters are available.</p>;
   const { ch, scene } = frames[step];
   return (
