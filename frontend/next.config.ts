@@ -3,6 +3,7 @@ const config: NextConfig =
   process.env.VISUALMIND_EXPORT === "1"
     ? { output: "export", trailingSlash: true }
     : {
+        experimental: { proxyTimeout: 320000 },
         async rewrites() {
           return [
             {

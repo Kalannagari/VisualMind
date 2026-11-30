@@ -70,7 +70,7 @@ export function Composer({
             title={
               uploads
                 ? "Attach a PDF, image or text file"
-                : "Attachments available after sign-in"
+                : "File storage is unavailable on this installation"
             }
           >
             <Paperclip size={18} />

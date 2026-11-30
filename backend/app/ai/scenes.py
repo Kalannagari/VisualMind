@@ -79,3 +79,28 @@ class ScenePlan(Contract):
         ] != list(range(1, len(self.scenes) + 1)):
             raise ValueError("Invalid scene ordering or identity")
         return self
+
+
+def concept_outline(chapter):
+    """Make a compact visual from the concepts already verified for this chapter."""
+    elements = [Element(id="chapter", label=chapter.title)]
+    actions = [Action(type="highlight", target="chapter")]
+    for i, concept in enumerate(chapter.concepts, 1):
+        target = f"concept-{i}"
+        elements.append(Element(id=target, label=concept))
+        actions.extend(
+            [
+                Action(type="connect", target="chapter", to=target),
+                Action(type="highlight", target=target),
+            ]
+        )
+    return SceneSpec(
+        id=f"scene-{chapter.sequence}",
+        sequence=chapter.sequence,
+        type="concept_map",
+        title=chapter.title,
+        description=chapter.takeaway,
+        explanation=chapter.steps[0],
+        elements=elements,
+        actions=actions,
+    )

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,8 +21,12 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     ai_input_usd_per_million: float | None = Field(default=None, ge=0)
     ai_output_usd_per_million: float | None = Field(default=None, ge=0)
+    ai_scene_planning: Literal["model", "outline"] = "model"
+    ai_schema_output: bool = False
+    ai_timeout_seconds: int = Field(default=35, ge=1, le=150)
     ai_model: str = "gpt-4o-mini"
     ai_base_url: str = "https://api.openai.com/v1"
+    ai_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     database_url: SecretStr
 

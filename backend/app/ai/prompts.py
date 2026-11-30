@@ -6,7 +6,7 @@ When a request is unsafe, explain safe underlying concepts. Never return executa
 INTENT = (
     "Identify the learning goal and prerequisites. Use the exact requested complexity."
 )
-EXPLAIN = """Generate a coherent lesson with 2 to 4 chapters, concrete examples, objectives and takeaways.
+EXPLAIN = """Answer the actual question directly in the overview. For a simple question, use two short chapters with two short steps each. Generate a coherent lesson with 2 to 4 chapters, concrete examples, objectives and takeaways.
 Use everyday language for beginners, practical detail for intermediate learners, and tradeoffs for advanced learners."""
 
 PLAN = """Build one scene per chapter in matching sequence. Use the simplest suitable scene type. Use connect actions to show relationships, ordered actions to direct attention, short readable labels and text alternatives. Use charts only for supplied numeric facts. Never fabricate measurements."""

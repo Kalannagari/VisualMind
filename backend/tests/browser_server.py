@@ -74,6 +74,7 @@ if __name__ == "__main__":
     os.environ.update(
         DATABASE_URL=os.environ["TEST_DATABASE_URL"],
         OPENAI_API_KEY="test",
+        AI_SCENE_PLANNING="model",
         AI_BASE_URL=f"http://127.0.0.1:{fake.server_port}",
         S3_BUCKET="visualmind-e2e",
         REQUESTS_PER_MINUTE="10000",

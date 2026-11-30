@@ -44,3 +44,28 @@ test("register, upload PDF, generate, play, ask, reopen and delete", async ({
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText(/No saved lessons/)).toBeVisible();
 });
+
+test("submit before sign-in preserves the question and can receive a follow-up", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByLabel("What would you like to understand?")
+    .fill("What keeps the Moon in orbit?");
+  await page.getByRole("button", { name: "Explain visually" }).click();
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Email").fill(randomUUID() + "@example.org");
+  await page.getByLabel("Password").fill(randomUUID());
+  const created = page.waitForRequest(
+    (req) => req.method() === "POST" && req.url().endsWith("/api/v1/lessons"),
+  );
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  expect((await created).postDataJSON().topic).toBe(
+    "What keeps the Moon in orbit?",
+  );
+  await page.getByLabel("Follow-up question").fill("Why does its path curve?");
+  await page.getByRole("button", { name: "Ask question", exact: true }).click();
+  await expect(
+    page.getByText("Gravity changes direction.", { exact: true }),
+  ).toBeVisible();
+});

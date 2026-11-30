@@ -9,8 +9,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.ai.contracts import Explanation, Intent
 from app.ai.prompts import EXPLAIN, INTENT, PLAN
-from app.ai.provider import GenerationError
-from app.ai.scenes import ScenePlan
+from app.ai.provider import GenerationError, ProviderUnavailable
+from app.ai.scenes import ScenePlan, concept_outline
 from app.lessons import transition
 from app.models import Chapter, Lesson, Scene
 
@@ -41,15 +41,17 @@ def claim(sessions):
         return row.id, {"input": row.topic, "level": row.level}
 
 
-def stage(sessions, key, name):
+def stage(sessions, key, name, overview=None):
     with sessions.begin() as db:
         row = db.get(Lesson, key)
         if row is None or row.status != "PROCESSING":
             raise ValueError("Lesson no longer active")
         row.stage = name
+        if overview is not None:
+            row.summary = {"overview": overview}
 
 
-def generate_one(sessions, provider):
+def generate_one(sessions, provider, scene_planning="model"):
     job = claim(sessions)
     if job is None:
         return False
@@ -63,15 +65,20 @@ def generate_one(sessions, provider):
         lesson = provider.generate(
             EXPLAIN, {**context, "intent": intent.model_dump()}, Explanation
         )
-        stage(sessions, key, "Designing visual scenes")
-        visuals = []
-        try:
-            plan = provider.generate(PLAN, lesson.model_dump(), ScenePlan)
-            stage(sessions, key, "Validating animations")
-            if len(plan.scenes) == len(lesson.chapters):
-                visuals = plan.scenes
-        except (GenerationError, ValidationError):
-            log.warning("Visual planning unavailable, preserving chapter explanations")
+        stage(sessions, key, "Designing visual scenes", lesson.overview)
+        if scene_planning == "outline":
+            visuals = [concept_outline(chapter) for chapter in lesson.chapters]
+        else:
+            visuals = []
+            try:
+                plan = provider.generate(PLAN, lesson.model_dump(), ScenePlan)
+                stage(sessions, key, "Validating animations")
+                if len(plan.scenes) == len(lesson.chapters):
+                    visuals = plan.scenes
+            except (GenerationError, ValidationError):
+                log.warning(
+                    "Visual planning unavailable, preserving chapter explanations"
+                )
         stage(sessions, key, "Finalizing your lesson")
         with sessions.begin() as db:
             row = db.get(Lesson, key, with_for_update=True)
@@ -106,15 +113,17 @@ def generate_one(sessions, provider):
                 transition(
                     row,
                     "FAILED",
-                    "Generation failed. Check the AI provider and try again.",
+                    str(exc)
+                    if isinstance(exc, ProviderUnavailable)
+                    else "Generation failed. Check the AI provider and try again.",
                 )
     return True
 
 
-def run_worker(sessions, provider, stop: Event):
+def run_worker(sessions, provider, stop: Event, scene_planning="model"):
     while not stop.is_set():
         try:
-            if generate_one(sessions, provider):
+            if generate_one(sessions, provider, scene_planning):
                 continue
         except SQLAlchemyError:
             log.warning("Worker database unavailable")

@@ -28,3 +28,6 @@ npm.cmd run dev -- --hostname 127.0.0.1
 Open the [studio](http://localhost:3000), [sample workspace](http://localhost:3000/preview), or [API reference](http://127.0.0.1:8000/docs). The backend also accepts an existing PostgreSQL instance via DATABASE_URL.
 
 [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_SPECIFICATION.md) · [Testing](docs/DEVELOPMENT_GUIDE.md) · [Render deployment and recovery](docs/RELEASE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md)
+
+For a local OpenAI-compatible inference server, set AI_BASE_URL to its loopback /v1 endpoint, AI_MODEL to its model alias, and AI_API_KEY to the local credential (a local-only placeholder for a loopback server without authentication). AI_API_KEY takes precedence over OPENAI_API_KEY. For servers supporting JSON Schema constrained generation, set AI_SCHEMA_OUTPUT=true. AI_TIMEOUT_SECONDS controls the per-call timeout, up to 150 seconds. Restart the API after changing these settings. Text-only models support typed questions and follow-ups; image questions need a vision-capable model.
+Set AI_SCENE_PLANNING=outline to build concept maps from validated chapters on a CPU-only machine. This avoids a separate scene-planning model call. The default model setting lets the provider select the visual format.

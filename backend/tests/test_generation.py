@@ -81,3 +81,33 @@ def test_generation_is_atomic(studio, fails):
             break
     assert lesson["status"] == ("FAILED" if fails else "COMPLETED")
     assert len(lesson["chapters"]) == (0 if fails else 1)
+
+
+def test_exhausted_credit_is_reported_without_retry():
+    from io import BytesIO
+    from urllib.error import HTTPError
+    from app.ai.provider import ProviderUnavailable
+
+    error = HTTPError(
+        "https://example.org",
+        429,
+        "",
+        {},
+        BytesIO(b'{"error":{"code":"credit_balance_exhausted"}}'),
+    )
+    provider = ChatProvider(
+        Settings(database_url="postgresql+psycopg://localhost/test", ai_api_key="test")
+    )
+    with patch("app.ai.provider.urlopen", side_effect=error) as call:
+        with pytest.raises(ProviderUnavailable, match="out of credits"):
+            provider.generate("test", {}, Intent)
+        assert call.call_count == 1
+
+
+def test_outline_creates_valid_scene_for_every_chapter():
+    from app.ai.scenes import ScenePlan, concept_outline
+
+    lesson = Explanation.model_validate(EXPLANATION)
+    plan = ScenePlan(scenes=[concept_outline(ch) for ch in lesson.chapters])
+    assert plan.scenes[0].elements[1].label == "Force"
+    assert plan.scenes[0].actions[-1].target == plan.scenes[0].elements[1].id

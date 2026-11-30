@@ -50,7 +50,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         stop = Event()
         worker = Thread(
             target=run_worker,
-            args=(app.state.sessions, app.state.provider, stop),
+            args=(
+                app.state.sessions,
+                app.state.provider,
+                stop,
+                config.ai_scene_planning,
+            ),
             daemon=True,
         )
         if settings is None:
@@ -77,6 +82,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def unexpected_error(request: Request, exc: Exception):
         logger.error("Unhandled %s during %s", type(exc).__name__, request.method)
         return JSONResponse({"detail": "Internal server error"}, status_code=500)
+
+    @app.get("/api/v1/capabilities")
+    def capabilities():
+        return {"uploads": bool(config.s3_bucket)}
 
     @app.get("/health")
     @app.get("/api/v1/health")

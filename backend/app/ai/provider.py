@@ -18,6 +18,10 @@ class GenerationError(Exception):
     pass
 
 
+class ProviderUnavailable(GenerationError):
+    """A safe configuration error that another identical attempt cannot fix."""
+
+
 class Provider(Protocol):
     def generate(self, prompt: str, context: dict, schema: type[T]) -> T: ...
 
@@ -47,8 +51,9 @@ class ChatProvider:
         )
 
     def _request(self, prompt, content, schema):
-        if not self.settings.openai_api_key:
-            raise GenerationError("AI provider is not configured.")
+        key = self.settings.ai_api_key or self.settings.openai_api_key
+        if not key:
+            raise ProviderUnavailable("AI generation requires a configured provider.")
         instruction = (
             POLICY
             + "\n"
@@ -65,18 +70,28 @@ class ChatProvider:
                 {"role": "user", "content": content},
             ],
         }
+        if self.settings.ai_schema_output:
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema.__name__,
+                    "schema": schema.model_json_schema(),
+                },
+            }
+            body["temperature"] = 0.2
         for attempt in range(2):
             request = Request(
                 self.settings.ai_base_url.rstrip("/") + "/chat/completions",
                 data=json.dumps(body).encode(),
                 headers={
-                    "Authorization": "Bearer "
-                    + self.settings.openai_api_key.get_secret_value(),
+                    "Authorization": "Bearer " + key.get_secret_value(),
                     "Content-Type": "application/json",
                 },
             )
             try:
-                with urlopen(request, timeout=35) as response:
+                with urlopen(
+                    request, timeout=self.settings.ai_timeout_seconds
+                ) as response:
                     raw = response.read(180001)
                 if len(raw) > 180000:
                     raise ValueError("Response too large")
@@ -103,6 +118,15 @@ class ChatProvider:
                     result["choices"][0]["message"]["content"]
                 )
             except HTTPError as exc:
+                if exc.code == 429:
+                    try:
+                        code = json.loads(exc.read(8192)).get("error", {}).get("code")
+                    except (ValueError, AttributeError):
+                        code = None
+                    if code in {"credit_balance_exhausted", "insufficient_quota"}:
+                        raise ProviderUnavailable(
+                            "The AI provider is out of credits. Switch providers or restore its quota, then retry this lesson."
+                        ) from None
                 if exc.code not in (408, 429, 500, 502, 503, 504):
                     break
             except (

@@ -18,7 +18,7 @@ def events(lesson_id: UUID, request: Request):
         with request.app.state.sessions() as db:
             user = identity(request, db)
             row = owned(db, user.id, lesson_id)
-            return {"status": row.status, "stage": row.stage}
+            return {"status": row.status, "stage": row.stage, "overview": row.summary.get("overview")}
 
     initial = snapshot()
 

@@ -130,13 +130,21 @@ function Learn() {
             events.onmessage = (e) => {
               if (!active) return;
               const msg = JSON.parse(e.data);
-              setLesson((old) =>
-                old ? { ...old, stage: msg.stage, status: msg.status } : old,
-              );
               if (["FAILED", "COMPLETED"].includes(msg.status)) {
                 events?.close();
                 void load();
+                return;
               }
+              setLesson((old) =>
+                old
+                  ? {
+                      ...old,
+                      stage: msg.stage,
+                      status: msg.status,
+                      overview: msg.overview,
+                    }
+                  : old,
+              );
             };
             events.onerror = () => {
               events?.close();
@@ -190,7 +198,8 @@ function Learn() {
         <Link href="/">Start another lesson</Link>
       </div>
     );
-  if (lesson.status !== "COMPLETED") return <Processing stage={lesson.stage} />;
+  if (lesson.status !== "COMPLETED")
+    return <Processing stage={lesson.stage} overview={lesson.overview} />;
   return <LessonView key={id} lesson={lesson} />;
 }
 export default function Page() {

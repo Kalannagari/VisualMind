@@ -1,13 +1,22 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Composer, type RequestData } from "@/features/studio/Composer";
 import { api, type Brief, ApiError } from "@/lib/api";
+import { AccountForm } from "@/features/studio/AccountForm";
 export default function Home() {
   const router = useRouter();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [uploads, setUploads] = useState(false);
+  useEffect(() => {
+    api<{ uploads: boolean }>("/capabilities")
+      .then((c) => setUploads(c.uploads))
+      .catch(() => {});
+  }, []);
+  const pending = useRef<RequestData | null>(null);
   const previous = useRef<{
     signature: string;
     key: string;
@@ -47,6 +56,12 @@ export default function Home() {
       });
       router.push("/learn?id=" + lesson.id);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        pending.current = { topic, level, file };
+        setNeedsLogin(true);
+        setBusy(false);
+        return;
+      }
       setError(
         e instanceof ApiError
           ? e.message
@@ -65,10 +80,23 @@ export default function Home() {
       </section>
       {error && (
         <div role="alert" className="panel">
-          {error} <Link href="/account">Open account</Link>
+          {error}
         </div>
       )}
-      <Composer submit={submit} busy={busy} uploads />
+      {needsLogin && (
+        <div className="panel">
+          <p>Sign in to continue with your question.</p>
+          <AccountForm
+            onSignedIn={() => {
+              setNeedsLogin(false);
+              if (pending.current) void submit(pending.current);
+            }}
+          />
+        </div>
+      )}
+      <div hidden={needsLogin}>
+        <Composer submit={submit} busy={busy} uploads={uploads} />
+      </div>
       <Link href="/preview" className="secondary">
         Open sample workspace
       </Link>

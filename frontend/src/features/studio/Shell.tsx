@@ -22,10 +22,23 @@ export const stages = [
   "Validating animations",
   "Finalizing your lesson",
 ];
-export function Processing({ stage }: { stage: string }) {
+export function Processing({
+  stage,
+  overview,
+}: {
+  stage: string;
+  overview?: string;
+}) {
   return (
     <section aria-live="polite">
       <h1>Preparing your lesson</h1>
+      {overview && (
+        <div className="panel">
+          <h2>Answer</h2>
+          <p>{overview}</p>
+        </div>
+      )}
+      <p>{stage === "Queued" ? "Your question is queued." : stage}</p>
       <ol className="stages">
         {stages.map((s) => (
           <li key={s} aria-current={s === stage ? "step" : undefined}>
