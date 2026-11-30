@@ -1,0 +1,61 @@
+name: Verify VisualMind
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: integration-only
+          POSTGRES_DB: visualmind
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:integration-only@127.0.0.1:5432/visualmind
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:integration-only@127.0.0.1:5432/visualmind
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test database migrations and backend
+        working-directory: backend
+        run: |
+          pip install -c requirements.lock ".[test]"
+          python -m alembic upgrade head
+          python -m alembic downgrade base
+          python -m alembic upgrade head
+          python -m alembic check
+          python -m pytest -q
+          python export_scene.py
+          git diff --exit-code ../frontend/src/features/player/scene.schema.json
+      - name: Test and build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          VISUALMIND_EXPORT=1 npm run build
+          npm run typecheck
+          npx playwright install --with-deps chromium
+      - name: Test browser journeys
+        run: |
+          (cd backend && PYTHONPATH=. python tests/browser_server.py) &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:3199/health; then break; fi
+            sleep 1
+          done
+          cd frontend && VISUALMIND_E2E=1 npm run test:e2e
+      - name: Build release image
+        run: docker build -t visualmind:verified .

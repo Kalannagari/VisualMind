@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "appear",
+            "disappear",
+            "move",
+            "highlight",
+            "connect",
+            "transform",
+            "update_text",
+            "pulse"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "To"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "dx": {
+          "default": 0,
+          "maximum": 30,
+          "minimum": -30,
+          "title": "Dx",
+          "type": "integer"
+        },
+        "dy": {
+          "default": 0,
+          "maximum": 30,
+          "minimum": -30,
+          "title": "Dy",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "target"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "Element": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Detail",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maximum": 1000000,
+              "minimum": -1000000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "Element",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "flow_diagram",
+        "sequence_diagram",
+        "process_flow",
+        "concept_map",
+        "comparison",
+        "code_walkthrough",
+        "mathematical_steps",
+        "chart"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 2400,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "explanation": {
+      "maxLength": 2400,
+      "minLength": 1,
+      "title": "Explanation",
+      "type": "string"
+    },
+    "sequence": {
+      "maximum": 6,
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "elements": {
+      "items": {
+        "$ref": "#/$defs/Element"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Elements",
+      "type": "array"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/Action"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Actions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "title",
+    "description",
+    "explanation",
+    "sequence",
+    "elements",
+    "actions"
+  ],
+  "title": "SceneSpec",
+  "type": "object"
+}
